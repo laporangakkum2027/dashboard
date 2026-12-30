@@ -1,0 +1,15 @@
+PASANG SEBAGAI APLIKASI HP (PWA)
+
+1. Di Apps Script, pastikan Code.gs terbaru sudah terpasang dan deployment sudah New version.
+2. Buka pwa/index.html dengan editor teks, cari baris:
+       const EXEC = 'GANTI_DENGAN_URL_EXEC';
+   ganti dengan alamat web app Anda (yang berakhiran /exec), contoh:
+       const EXEC = 'https://script.google.com/macros/s/XXXXXXXX/exec';
+3. Unggah SELURUH isi folder pwa ini ke hosting statis HTTPS, misalnya:
+   - GitHub Pages (repositori baru > Settings > Pages), atau
+   - Netlify Drop (app.netlify.com/drop, seret folder), atau Cloudflare Pages.
+4. Buka alamat hasilnya di Chrome HP, lalu pilih "Instal aplikasi" / "Tambahkan ke layar utama".
+   Ikon dan nama aplikasi mengikuti manifest.webmanifest (SDIRBINGAKKUM).
+
+Catatan: data tetap diambil dari Apps Script. Data terakhir yang berhasil dimuat disimpan di HP sehingga tetap tampil saat sinyal hilang.
+Tampilan publik dapat dimatikan: Apps Script > Project Settings > Script properties > PUBLIK = OFF.
