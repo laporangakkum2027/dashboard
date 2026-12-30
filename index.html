@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SDIRBINGAKKUM">
-<title>SDIRBINGAKKUM Puspomad</title>exe
+<title>SDIRBINGAKKUM Puspomad</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
@@ -128,7 +128,7 @@ select,input[type=number]{width:100%;padding:12px;border-radius:12px;border:1px 
 <div id="sh"><div class="bx glass" id="shb"></div></div><div id="ld"><i></i></div><div id="ts"></div>
 
 <script>
-/*EXEC*/const EXEC = 'GANTI_DENGAN_URL_EXEC';
+/*EXEC*/const EXEC = 'https://script.google.com/macros/s/AKfycbxmmc9Adj2QV8kPyCpbKQzpiK_2wJw3M9vJ6XHG5ImQhPThxN4tQdN4DyE5kr85GnRl/exec';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => new Intl.NumberFormat('id-ID').format(Math.round(Number(n) || 0));
@@ -163,8 +163,14 @@ const tutup = () => { $('#sh').style.display = 'none'; };
 $('#sh').addEventListener('click', e => { if (e.target.id === 'sh') tutup(); });
 
 /* ---------- data ---------- */
+function bacaJson(r) {
+  return r.text().then(t => {
+    try { return JSON.parse(t); }
+    catch (e) { const ringkas = t.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>|<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200); throw new Error('Server Apps Script mengirim halaman, bukan data (' + r.status + '): ' + (ringkas || 'kosong')); }
+  });
+}
 function ambilServer(q) {
-  if (EXEC) return fetch(EXEC + (EXEC.includes('?') ? '&' : '?') + 'api=publik&' + new URLSearchParams(q)).then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.error); return j.data; });
+  if (EXEC) return fetch(EXEC + (EXEC.includes('?') ? '&' : '?') + 'api=publik&' + new URLSearchParams(q)).then(bacaJson).then(j => { if (!j.ok) throw new Error(j.error); return j.data; });
   return new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => no(new Error((e && e.message) || e))).publikDashboard(q));
 }
 async function ambil(q) {
@@ -374,7 +380,7 @@ function nomK9() {
 }
 /* ---------- nominatif pelanggaran (dikunci kode akses) ---------- */
 function ambilNom(q) {
-  if (EXEC) return fetch(EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ api: 'nominatif' }, q)) }).then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.error); return j.data; });
+  if (EXEC) return fetch(EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ api: 'nominatif' }, q)) }).then(bacaJson).then(j => { if (!j.ok) throw new Error(j.error); return j.data; });
   return new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => no(new Error((e && e.message) || e))).publikNominatif(q));
 }
 let PIN = '';
