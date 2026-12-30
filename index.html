@@ -82,6 +82,7 @@ header{position:sticky;top:0;z-index:20;padding:calc(10px + env(safe-area-inset-
 .rw{display:grid;grid-template-columns:96px 1fr 52px;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,.07)}
 .rw>span:first-child{font-size:12px;line-height:1.2;word-break:break-word}.rw>span:last-child{text-align:right;font-weight:700;font-size:13px}
 .trk{height:14px;margin:7px 9px 7px 0}.trk .b3{height:100%;width:0;transition:width .8s cubic-bezier(.2,.9,.3,1.1);border-radius:2px 0 0 2px}
+.rw.p2 .trk{height:10px;margin:4px 9px 4px 0}.rw.p2>span:last-child{line-height:1.5}.lg{display:flex;gap:14px;margin:0 0 6px;font-size:12px}.lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .rw.more{display:block;text-align:center;border:0;padding-top:12px}
 .it{padding:12px;margin:10px 0}.it .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.it b{font-size:14px}
 .pl{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(255,255,255,.14)}.pl.ok{background:rgba(52,211,153,.25);color:#86efc5}.pl.warn{background:rgba(251,191,36,.25);color:#fde68a}
@@ -116,7 +117,7 @@ select,input[type=number]{width:100%;padding:12px;border-radius:12px;border:1px 
     <div class="mut" style="margin-top:12px">Ketuk menu untuk membuka dashboard</div>
   </section>
   <section id="dash" class="hide">
-    <div class="fchips" id="fch"></div>
+    <div class="fchips" id="pch"></div>
     <div class="bar"><button class="ib" id="b-prev">&#9664;</button><div class="t" style="text-align:center"><b id="d-t"></b><small id="d-s"></small></div><button class="ib" id="b-next">&#9654;</button></div>
     <div id="dc"></div>
   </section>
@@ -125,7 +126,7 @@ select,input[type=number]{width:100%;padding:12px;border-radius:12px;border:1px 
 <div id="sh"><div class="bx glass" id="shb"></div></div><div id="ld"><i></i></div><div id="ts"></div>
 
 <script>
-/*EXEC*/const EXEC = 'https://script.google.com/macros/s/AKfycbwMmdriiDW7ZqVIckoeQL1PCgH4HeOrmbGHkWkmkDkU3fVrkUs5r8MJ1Mu5HEyPIwMW/exec';
+/*EXEC*/const EXEC = 'https://script.google.com/macros/s/AKfycbyLtboE6vjcc7cKWiLGUDspgkLDIjoUl1pszcBVpWmtwci-C21319S-792wam_1p9k2/exec';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => new Intl.NumberFormat('id-ID').format(Math.round(Number(n) || 0));
@@ -211,13 +212,15 @@ function roda() {
 })();
 
 /* ---------- navigasi ---------- */
-function home() { $('#dash').classList.add('hide'); $('#home').classList.remove('hide'); $('#b-home').classList.add('hide'); window.scrollTo(0, 0); }
+function home() { ST.nom = false; $('#dash').classList.add('hide'); $('#home').classList.remove('hide'); $('#b-home').classList.add('hide'); window.scrollTo(0, 0); }
 async function buka(f) {
   ST.form = f; GS = {}; $('#home').classList.add('hide'); $('#dash').classList.remove('hide'); $('#b-home').classList.remove('hide'); window.scrollTo(0, 0);
-  $('#fch').innerHTML = MENU.map(m => `<button class="chip${m.f === f ? ' on' : ''}" data-f="${m.f}">${m.t}</button>`).join('');
-  await muat();
+  ST.nom = false; await muat();
 }
-$('#fch').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) buka(b.dataset.f); });
+const JN = ['BULANAN', 'TRIWULAN', 'SEMESTER', 'TAHUNAN'];
+const perDefault = j => j === 'BULANAN' ? _m : j === 'TRIWULAN' ? Math.ceil(_m / 3) : j === 'SEMESTER' ? Math.ceil(_m / 6) : 1;
+function drawPch() { $('#pch').innerHTML = JN.map(j => `<button class="chip${j === ST.jenis ? ' on' : ''}" data-j="${j}">${j}</button>`).join(''); }
+$('#pch').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (!b) return; ST.jenis = b.dataset.j; ST.per = perDefault(ST.jenis); ST.tahun = _y; GS = {}; muat(); });
 $('#b-home').onclick = home;
 $('#b-per').onclick = filter;
 $('#b-prev').onclick = () => geser(-1); $('#b-next').onclick = () => geser(1);
@@ -248,16 +251,17 @@ function pasang() {
 
 /* ---------- isi dashboard ---------- */
 async function muat() {
-  $('#b-per').innerHTML = '&#128197; ' + perLabel();
+  $('#b-per').innerHTML = '&#128197; ' + perLabel(); drawPch();
+  if (ST.nom) return nominatifMuat();
   try {
     D = await busy(ambil({ form: ST.form, jenis: ST.jenis, periode: ST.per, tahun: ST.tahun }));
     const m = MENU.find(x => x.f === ST.form);
-    $('#d-t').textContent = m.t + ' \u2014 PUSPOMAD'; $('#d-s').textContent = D.meta.label + ' \u00b7 ' + D.jumlahLaporan + ' laporan masuk' + (D.__off ? ' \u00b7 data tersimpan (offline)' : '');
+    $('#d-t').textContent = m.t; $('#d-s').textContent = D.meta.label + ' \u00b7 ' + D.jumlahLaporan + ' laporan masuk' + (D.__off ? ' \u00b7 data tersimpan (offline)' : '');
     $('#b-prev').style.visibility = $('#b-next').style.visibility = 'visible';
     render();
   } catch (e) { $('#dc').innerHTML = `<div class="card glass"><b>Gagal memuat data.</b><br><span class="mut">${esc(e.message)}</span></div>`; }
 }
-const tilesHtml = t => '<div class="tiles">' + t.map((x, i) => { const c = TCOL[i % TCOL.length], s = typeof x[1] === 'string'; return `<div class="tile${s ? ' w s' : ''}" style="--t1:${c[0]};--t2:${c[1]}"><small>${esc(x[0])}</small><b>${s ? esc(x[1]) : fmt(x[1])}</b></div>`; }).join('') + '</div>';
+const tilesHtml = t => '<div class="tiles">' + t.map((x, i) => { const c = TCOL[x[2] != null ? x[2] : i % TCOL.length], s = typeof x[1] === 'string'; return `<div class="tile${s || x[4] ? ' w' : ''}${s ? ' s' : ''}" style="--t1:${c[0]};--t2:${c[1]}"><small>${esc(x[0])}</small><b>${s ? esc(x[1]) : fmt(x[1])}</b>${x[3] ? `<small style="opacity:.85;margin-top:4px">${esc(x[3])}</small>` : ''}</div>`; }).join('') + '</div>';
 function model(D) {
   const f = D.form, ind = D.indikator, subs = D.subs || [], T = D.total, v = k => T[k] || 0, R = D.rekap;
   const key = (i, s) => (s && subs.length) ? i.id + '|' + s : i.id;
@@ -271,6 +275,7 @@ function model(D) {
 function render() {
   let h;
   if (D.form === 'K9') h = k9Html();
+  else if (D.form === 'PELANGGARAN') h = pelDash();
   else { const m = model(D); GS.m = m; h = '<div class="sec">Ringkasan</div>' + tilesHtml(m.tiles) + m.groups.map((g, i) => `<section class="card glass" id="g${i}">${grupHtml(i)}</section>`).join(''); }
   if (!D.jumlahLaporan && D.form !== 'K9') h = '<div class="card glass mut">Belum ada laporan masuk pada periode ini. Gunakan tombol panah di atas atau pilih periode lain.</div>' + h;
   $('#dc').innerHTML = h; tilt($('#dc')); anim();
@@ -298,6 +303,7 @@ function grupHtml(gi) {
 $('#dc').addEventListener('click', e => {
   const c = e.target.closest('[data-s]'), m = e.target.closest('[data-more]'), r = e.target.closest('[data-r]'), it = e.target.closest('.it');
   if (c) { const gi = +c.dataset.g; GS[gi].sel = +c.dataset.s; $('#g' + gi).innerHTML = grupHtml(gi); anim(); }
+  else if (m && m.dataset.more === 'pm') { GS.pm.all = !GS.pm.all; $('#pm').innerHTML = pomdamHtml(); anim(); }
   else if (m) { const gi = +m.dataset.more; GS[gi].all = !GS[gi].all; $('#g' + gi).innerHTML = grupHtml(gi); anim(); }
   else if (r) detail(r.dataset.r); else if (it) it.classList.toggle('open');
 });
@@ -316,6 +322,57 @@ function k9Html() {
     <div class="rw" style="grid-template-columns:50px 1fr 30px"><span>Nyata</span><div class="trk"><div class="b3" style="--c:#34d399" data-w="${x.nyata ? Math.max(3, x.nyata / mx * 100) : 0}"></div></div><span>${x.nyata}</span></div>
     <div class="det">${(x.daftar || []).map((k, i) => `${i + 1}. ${esc(k.nama)} \u2014 ${esc(k.jenis_kelamin)}, ${esc(k.umur)} th, ${esc(k.spesialisasi)}, ${esc(k.ras)} (${esc(k.r_kesehatan)})`).join('\n') || 'Belum ada daftar.'}</div></div>`).join('') || '<div class="card glass mut">Belum ada satuan yang mengisi.</div>') + '<div class="mut" style="text-align:center">Ketuk kartu untuk melihat daftar K9.</div>';
 }
+
+/* ---------- halaman Pelanggaran ---------- */
+function pelDash() {
+  const T = D.total, v = k => T[k] || 0, subs = D.subs || [];
+  GS.m = { groups: [{ judul: 'Pelanggaran per pangkat', series: subs.map((s, j) => ({ label: s, key: 'P23|' + s, color: WP[s] || PAL[j] })) }] };
+  GS.pm = GS.pm || { all: false };
+  return '<div class="sec">Ringkasan</div>' + tilesHtml([['TOTAL PELANGGARAN', v('P23'), 0, '', true], ['PELANGGARAN TATIB', v('P14'), 3, 'Menurut Pasal 8 huruf a UU RI No. 25 Thn. 2014'], ['PELANGGARAN LALIN', v('P22'), 2]]) +
+    `<section class="card glass" id="pm">${pomdamHtml()}</section><section class="card glass" id="g0">${grupHtml(0)}</section>` +
+    '<button class="btn" data-nom="1">LIHAT NOMINATIF PELANGGARAN</button>';
+}
+function pomdamHtml() {
+  const rows = D.rows.map(r => ({ r, t: r.values.P14 || 0, l: r.values.P22 || 0 })).sort((a, b) => (b.t + b.l) - (a.t + a.l) || 0);
+  const mx = Math.max(1, ...rows.map(x => Math.max(x.t, x.l))), lim = GS.pm.all ? rows.length : 10;
+  let h = '<h3>PELANGGARAN PER POMDAM</h3><div class="lg"><span><i style="background:#ef4444"></i>Tatib</span><span><i style="background:#22c55e"></i>Lalin</span></div>';
+  h += rows.slice(0, lim).map(x => `<div class="rw p2" data-r="${esc(x.r.kode)}"><span>${esc(nmRow(x.r))}</span><div><div class="trk"><div class="b3" style="--c:#ef4444" data-w="${x.t ? Math.max(3, x.t / mx * 100) : 0}"></div></div><div class="trk"><div class="b3" style="--c:#22c55e" data-w="${x.l ? Math.max(3, x.l / mx * 100) : 0}"></div></div></div><span><b style="color:#fca5a5">${fmt(x.t)}</b><br><b style="color:#86efac">${fmt(x.l)}</b></span></div>`).join('');
+  if (rows.length > 10) h += `<div class="rw more"><button class="chip" data-more="pm">${GS.pm.all ? 'Ringkas' : 'Lihat semua (' + rows.length + ')'}</button></div>`;
+  return h;
+}
+/* ---------- nominatif pelanggaran (dikunci kode akses) ---------- */
+function ambilNom(q) {
+  if (EXEC) return fetch(EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ api: 'nominatif' }, q)) }).then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.error); return j.data; });
+  return new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(e => no(new Error((e && e.message) || e))).publikNominatif(q));
+}
+let PIN = '';
+async function nominatifMuat() {
+  let pin = PIN; try { pin = pin || sessionStorage.getItem('pin') || ''; } catch (e) {}
+  try { const N = await busy(ambilNom({ jenis: ST.jenis, periode: ST.per, tahun: ST.tahun, pin })); nomRender(N); }
+  catch (e) { const i = e.message.indexOf('KODE:'); if (i > -1) mintaKode(e.message.slice(i + 5).trim()); else { ST.nom = false; toast(e.message, 1); } }
+}
+function mintaKode(msg) {
+  sheet(`<h3>Kode akses nominatif</h3><p class="mut" style="margin:4px 0 0">${esc(msg)}</p><label>Kode akses</label><input id="pin" type="password" autocomplete="off" style="-webkit-user-select:auto;user-select:auto"><button class="btn" id="pin-go">BUKA</button><button class="btn gh" id="pin-x">BATAL</button>`);
+  $('#pin-go').onclick = () => { PIN = $('#pin').value; try { sessionStorage.setItem('pin', PIN); } catch (e) {} tutup(); nominatifMuat(); };
+  $('#pin-x').onclick = () => { tutup(); ST.nom = false; };
+}
+function nomRender(N) {
+  const L = N.daftar || [], t = { PA: 0, BA: 0, TA: 0, PNS: 0 }; let b = 0, c = 0;
+  L.forEach(l => { if (/^B/i.test(l.kode)) b++; else if (/^C/i.test(l.kode)) c++; t[l.gol] = (t[l.gol] || 0) + 1; });
+  const pm = {}; (N.grup || []).forEach(g => pm[g.kode] = g.label);
+  $('#d-t').textContent = 'NOMINATIF PELANGGARAN'; $('#d-s').textContent = N.meta.label + ' \u00b7 ' + L.length + ' pelanggar';
+  $('#dc').innerHTML = '<button class="btn gh" data-back="1" style="margin:6px 0 0">&larr; KEMBALI KE DASHBOARD</button><div class="sec">Ringkasan</div>' +
+    tilesHtml([['Jumlah pelanggar', L.length, 0], ['Pasal 8 huruf a (B)', b, 3], ['Pelanggaran lalin (C)', c, 2], ['PA', t.PA, 1], ['BA', t.BA, 2], ['TA', t.TA, 3], ['PNS', t.PNS, 4]]) +
+    '<input type="search" class="srch" id="np-q" placeholder="Cari nama, satuan, pelanggaran\u2026" style="margin:14px 0 4px;-webkit-user-select:auto;user-select:auto"><div id="np-l">' +
+    (L.map(l => `<div class="it glass" data-q="${esc([pm[l.pomdam], l.label, l.nama, l.pangkat, l.jenis, l.kode, l.motif].join(' ').toLowerCase())}"><div class="top"><div><b>${esc(l.pangkat)} ${esc(l.nama)}</b><small class="mut" style="display:block">${esc(pm[l.pomdam] || '')} \u00b7 ${esc(l.label)} \u00b7 ${esc(BULAN[l.bulan - 1] || '')}</small></div><span class="pl warn">${esc(l.kode)}</span></div><div style="margin-top:4px">${esc(l.jenis)}</div>
+    <div class="det">NRP: ${esc(l.nrp)}\nJabatan: ${esc(l.jabatan)} / ${esc(l.kesatuan)}\nTempat/tanggal: ${esc(l.tempat)}\nMotif: ${esc(l.motif)}\nTindakan: ${esc(l.tindakan)}</div></div>`).join('') || '<div class="card glass mut">NIHIL pada periode ini.</div>') + '</div>';
+  tilt($('#dc')); window.scrollTo(0, 0);
+  $('#np-q').oninput = e => { const q = e.target.value.trim().toLowerCase(); document.querySelectorAll('#np-l .it').forEach(x => x.style.display = !q || (x.dataset.q || '').includes(q) ? '' : 'none'); };
+}
+$('#dc').addEventListener('click', e => {
+  if (e.target.closest('[data-nom]')) { ST.nom = true; nominatifMuat(); }
+  else if (e.target.closest('[data-back]')) { ST.nom = false; muat(); }
+});
 /* ---------- awal ---------- */
 roda(); $('#b-per').innerHTML = '&#128197; ' + perLabel();
 if ('serviceWorker' in navigator && EXEC) navigator.serviceWorker.register('sw.js').catch(() => {});
